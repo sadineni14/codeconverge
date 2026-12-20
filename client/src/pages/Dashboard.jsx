@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+﻿import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -114,9 +114,10 @@ export default function Dashboard({ user, setUser }) {
     const map = {};
     if (Array.isArray(user?.dailyStudy)) {
       user.dailyStudy.forEach((entry) => {
-        if (entry?.date) {
-          const key = new Date(entry.date).toISOString().slice(0, 10);
-          map[key] = entry.count ?? entry.solved ?? 1;
+        const rawDate = entry?.date || entry?.day;
+        if (rawDate) {
+          const key = new Date(rawDate).toISOString().slice(0, 10);
+          map[key] = entry.count ?? entry.solved ?? (entry.seconds ? 1 : 0);
         }
       });
     } else if (user?.dailyStudy && typeof user.dailyStudy === 'object') {
@@ -145,22 +146,47 @@ export default function Dashboard({ user, setUser }) {
 
   const handleSync = async (e) => {
     e.preventDefault();
+    const handle = lcInput.trim();
+    if (!handle) return;
+
     setSyncing(true);
     setMessage('');
     setError('');
     try {
       const { data } = await api.post('/api/profile/sync-leetcode', {
-        leetcodeUsername: lcInput.trim(),
+        leetcodeUsername: handle,
       });
-      if (data?.user) {
-        setUser(data.user);
+
+      const nextUser = data?.user ?? data;
+      if (nextUser && typeof nextUser === 'object') {
+        setUser((prev) => ({
+          ...prev,
+          ...nextUser,
+          leetcodeStats: nextUser.leetcodeStats ?? prev?.leetcodeStats,
+          streak: nextUser.streak ?? prev?.streak,
+          dailyStudy: nextUser.dailyStudy ?? prev?.dailyStudy,
+        }));
       } else {
         const { data: me } = await api.get('/api/profile/me');
-        setUser(me);
+        setUser(me?.user ?? me);
       }
-      setMessage('LeetCode stats synced successfully.');
+
+      setLcInput(nextUser?.leetcodeUsername || handle);
+      const count = data?.syncSummary?.matchedProblems;
+      setMessage(
+        typeof count === 'number'
+          ? `LeetCode stats synced (${count} matched problems).`
+          : 'LeetCode stats synced successfully.'
+      );
     } catch (err) {
-      setError(err.response?.data?.error || 'Could not sync LeetCode stats. Check username.');
+      console.error('LeetCode sync failed:', err);
+      const serverMsg = err.response?.data?.error || err.response?.data?.message;
+      setError(
+        serverMsg ||
+          (err.response
+            ? `Sync failed (HTTP ${err.response.status}).`
+            : 'Network error while syncing LeetCode stats.')
+      );
     } finally {
       setSyncing(false);
     }
