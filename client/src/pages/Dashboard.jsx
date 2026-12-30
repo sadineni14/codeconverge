@@ -146,7 +146,7 @@ export default function Dashboard({ user, setUser }) {
 
   const handleSync = async (e) => {
     e.preventDefault();
-    const handle = lcInput.trim();
+    const handle = lcInput.trim().replace(/^@/, '');
     if (!handle) return;
 
     setSyncing(true);
@@ -155,6 +155,7 @@ export default function Dashboard({ user, setUser }) {
     try {
       const { data } = await api.post('/profile/sync-leetcode', {
         leetcodeUsername: handle,
+        username: handle,
       });
 
       const nextUser = data?.user ?? data;
