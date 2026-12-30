@@ -153,7 +153,7 @@ export default function Dashboard({ user, setUser }) {
     setMessage('');
     setError('');
     try {
-      const { data } = await api.post('/api/profile/sync-leetcode', {
+      const { data } = await api.post('/profile/sync-leetcode', {
         leetcodeUsername: handle,
       });
 
@@ -167,7 +167,7 @@ export default function Dashboard({ user, setUser }) {
           dailyStudy: nextUser.dailyStudy ?? prev?.dailyStudy,
         }));
       } else {
-        const { data: me } = await api.get('/api/profile/me');
+        const { data: me } = await api.get('/profile/me');
         setUser(me?.user ?? me);
       }
 
