@@ -44,6 +44,14 @@ test('authenticated sync route saves correct stats and fails safely', async () =
     const { username } = JSON.parse(options.body).variables;
     requests.push(username);
     if (responseMode === 'rate') return new Response('', { status: 429 });
+    if (responseMode === 'missing-user-error') return Response.json({
+      errors: [{ message: 'That user does not exist.', path: ['matchedUser'], extensions: { handled: true, skip_sentry: true } }],
+      data: { matchedUser: null, recentAcSubmissionList: [] },
+    });
+    if (responseMode === 'upstream-error') return Response.json({
+      errors: [{ message: 'Internal server error', path: ['matchedUser'] }],
+      data: { matchedUser: null },
+    });
     if (responseMode === 'invalid') return Response.json({ data: { matchedUser: null } });
     const counts = responseMode === 'incomplete' ? [] : [
       { difficulty: 'All', count: 6 }, { difficulty: 'Easy', count: 3 },
@@ -100,9 +108,18 @@ test('authenticated sync route saves correct stats and fails safely', async () =
     assert.equal(savedUser.leetcodeStats.totalSolved, 6);
     responseMode = 'invalid';
     assert.equal((await post({ leetcodeInput: 'unknown' })).status, 404);
+    responseMode = 'missing-user-error';
+    const missing = await post({ leetcodeInput: 'missing_user' });
+    assert.equal(missing.status, 404);
+    assert.match(missing.body.error, /user not found/i);
+    responseMode = 'upstream-error';
+    const unavailable = await post({ leetcodeInput: 'third' });
+    assert.equal(unavailable.status, 502);
+    assert.equal(savedUser.leetcodeUsername, 'third');
+    assert.equal(savedUser.leetcodeStats.totalSolved, 6);
     responseMode = 'rate';
     assert.equal((await post({ leetcodeInput: 'third' })).status, 503);
-    assert.deepEqual(requests, ['first', 'second', 'second', 'third', 'another', 'unknown', 'third']);
+    assert.deepEqual(requests, ['first', 'second', 'second', 'third', 'another', 'unknown', 'missing_user', 'third', 'third']);
   } finally {
     await new Promise(resolve => listener.close(resolve));
     global.fetch = originalFetch;
