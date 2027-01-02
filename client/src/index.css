@@ -480,3 +480,7 @@ body { -webkit-font-smoothing: antialiased; }
 .faculty-profile-links a:hover { text-decoration:underline; }
 .faculty-profile-links svg { flex:none; }
 @media(max-width:640px) { .faculty-interests ul { font-size:11px; } .faculty-profile-links { flex-direction:column; gap:8px; } .faculty-profile-links a { font-size:11px; } }
+
+/* Preserve keyboard route and skip-link focus without a full-page outline. */
+#main-content:focus { outline:none; }
+@media(max-width:950px) { .department-nav.is-open .nav-item { min-height:44px; display:flex; align-items:center; } }

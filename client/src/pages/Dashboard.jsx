@@ -92,7 +92,7 @@ function DifficultyDonut({ easy, medium, hard }) {
   );
 }
 
-export default function Dashboard({ user, setUser }) {
+export default function Dashboard({ user, onUserUpdate }) {
   const [lcInput, setLcInput] = useState(user?.leetcodeUsername || '');
   const [syncing, setSyncing] = useState(false);
   const [message, setMessage] = useState('');
@@ -153,29 +153,23 @@ export default function Dashboard({ user, setUser }) {
     setMessage('');
     setError('');
     try {
+      const sessionToken = localStorage.getItem('token');
       const { data } = await api.post('/profile/sync-leetcode', {
-        leetcodeUsername: handle,
-        username: handle,
-      });
-
-      const nextUser = data?.user ?? data;
-      if (nextUser && typeof nextUser === 'object') {
-        setUser((prev) => ({
-          ...prev,
-          ...nextUser,
-          leetcodeStats: nextUser.leetcodeStats ?? prev?.leetcodeStats,
-          streak: nextUser.streak ?? prev?.streak,
-          dailyStudy: nextUser.dailyStudy ?? prev?.dailyStudy,
-        }));
-      } else {
-        const { data: me } = await api.get('/profile/me');
-        setUser(me?.user ?? me);
+        leetcodeInput: handle,
+      }, { timeout: 25000 });
+      if (localStorage.getItem('token') !== sessionToken) return;
+      const nextUser = data?.user;
+      if (!nextUser?.leetcodeUsername || !Number.isInteger(nextUser?.leetcodeStats?.totalSolved)) {
+        throw new Error('The server did not return updated LeetCode stats. Please try again.');
       }
+      onUserUpdate(nextUser);
 
       setLcInput(nextUser?.leetcodeUsername || handle);
       const count = data?.syncSummary?.matchedProblems;
       setMessage(
-        typeof count === 'number'
+        data?.syncSummary?.recentAvailable === false
+          ? 'Solved counts synced. Recent accepted submissions are temporarily unavailable.'
+          : typeof count === 'number'
           ? `LeetCode stats synced (${count} matched problems).`
           : 'LeetCode stats synced successfully.'
       );
@@ -186,7 +180,7 @@ export default function Dashboard({ user, setUser }) {
         serverMsg ||
           (err.response
             ? `Sync failed (HTTP ${err.response.status}).`
-            : 'Network error while syncing LeetCode stats.')
+            : err.code === 'ECONNABORTED' ? 'Sync timed out. Please try again.' : err.message || 'Network error while syncing LeetCode stats.')
       );
     } finally {
       setSyncing(false);
@@ -363,19 +357,22 @@ export default function Dashboard({ user, setUser }) {
                 </span>
               </div>
               <p className="text-xs text-slate-500">
-                Enter your LeetCode handle to refresh solved counts and leaderboard score.
+                Enter your public LeetCode username or profile URL to refresh solved counts and leaderboard score.
               </p>
             </div>
 
             <form onSubmit={handleSync} className="space-y-3">
               <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-100/75 dark:bg-slate-900/75 px-3.5 pt-2 pb-2.5 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 transition">
-                <label className="block text-[10px] font-mono uppercase tracking-wider text-slate-400">
-                  LeetCode Username
+                <label htmlFor="leetcode-input" className="block text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                  LeetCode Username or URL
                 </label>
                 <input
+                  id="leetcode-input"
+                  autoComplete="off"
+                  spellCheck={false}
                   value={lcInput}
                   onChange={(e) => setLcInput(e.target.value)}
-                  placeholder="e.g. tourist"
+                  placeholder="e.g. tourist or leetcode.com/u/tourist/"
                   className="w-full bg-transparent font-mono text-sm pt-0.5 focus:outline-none"
                 />
               </div>
@@ -398,7 +395,8 @@ export default function Dashboard({ user, setUser }) {
                   initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
-                  className="text-xs text-emerald-500 font-medium"
+                  role="status"
+                  className="text-xs text-emerald-600 dark:text-emerald-400 font-medium"
                 >
                   {message}
                 </motion.p>
@@ -408,7 +406,8 @@ export default function Dashboard({ user, setUser }) {
                   initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
-                  className="text-xs text-rose-500 font-medium"
+                  role="alert"
+                  className="text-xs text-rose-600 dark:text-rose-400 font-medium"
                 >
                   {error}
                 </motion.p>

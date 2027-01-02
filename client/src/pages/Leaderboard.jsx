@@ -68,7 +68,7 @@ export default function Leaderboard({ user }) {
     let active = true;
     setLoading(true);
     api
-      .get('/leaderboard')
+      .get('/profile/leaderboard')
       .then((res) => {
         if (!active) return;
         const data = Array.isArray(res.data) ? res.data : res.data?.items || res.data?.leaderboard || [];

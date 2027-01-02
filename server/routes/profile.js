@@ -1,8 +1,9 @@
-﻿const express = require('express');
+const express = require('express');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Problem = require('../models/Problem');
 const Progress = require('../models/Progress');
+const { fetchLeetCodeStats, extractLeetCodeUsername, extractProblemSlug, LeetCodeError } = require('../utils/fetchLeetCodeStats');
 
 const router = express.Router();
 
@@ -17,13 +18,6 @@ function requireAuth(req, res, next) {
   } catch {
     res.status(401).json({ error: 'Invalid or expired token.' });
   }
-}
-
-function extractLeetcodeUsername(input = '') {
-  const raw = String(input || '').trim();
-  if (!raw) return '';
-  const match = raw.match(/leetcode\.com\/(?:u\/)?([A-Za-z0-9_-]+)/i);
-  return (match ? match[1] : raw).replace(/^@/, '').trim();
 }
 
 function getIstDayKey(date = new Date()) {
@@ -87,7 +81,7 @@ function escapeCsvCell(value) {
 async function buildRankedLeaderboard() {
   const [students, solvedAgg] = await Promise.all([
     User.find({ role: { $ne: 'admin' } })
-      .select('name rollNumber batch leetcodeUsername leetcodeStats')
+      .select('name rollNumber batch dept leetcodeUsername leetcodeStats streak')
       .lean(),
     Progress.aggregate([
       { $match: { status: 'solved' } },
@@ -102,6 +96,8 @@ async function buildRankedLeaderboard() {
       const roadmapSolved = solvedMap.get(String(s._id)) || 0;
       return {
         ...s,
+        dept: s.dept || (String(s.batch).toUpperCase() === 'IOT' ? 'IOT' : 'CSBS'),
+        streak: Number(s.streak?.current ?? s.streak) || 0,
         roadmapSolved,
         weightedScore: computeWeightedScore(s.leetcodeStats, roadmapSolved),
       };
@@ -115,76 +111,6 @@ async function buildRankedLeaderboard() {
       ...s,
       rank: idx + 1,
     }));
-}
-
-async function fetchLeetcodeStats(username) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10000);
-  try {
-    const query = `
-      query getUserProfile($username: String!) {
-        matchedUser(username: $username) {
-          username
-          submitStatsGlobal {
-            acSubmissionNum {
-              difficulty
-              count
-            }
-          }
-        }
-        recentAcSubmissionList(username: $username, limit: 30) {
-          title
-          titleSlug
-          timestamp
-        }
-      }
-    `;
-
-    const response = await fetch('https://leetcode.com/graphql', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Referer: 'https://leetcode.com/',
-        'User-Agent': 'Mozilla/5.0',
-      },
-      body: JSON.stringify({ query, variables: { username } }),
-      signal: controller.signal,
-    });
-
-    if (!response.ok) {
-      throw new Error(`LeetCode API returned ${response.status}`);
-    }
-
-    const payload = await response.json();
-    const matched = payload?.data?.matchedUser;
-    if (!matched) {
-      throw new Error('LeetCode user not found.');
-    }
-
-    const counts = { All: 0, Easy: 0, Medium: 0, Hard: 0 };
-    for (const item of matched.submitStatsGlobal?.acSubmissionNum || []) {
-      if (item?.difficulty in counts) {
-        counts[item.difficulty] = Number(item.count) || 0;
-      }
-    }
-
-    const recentAc = Array.isArray(payload?.data?.recentAcSubmissionList)
-      ? payload.data.recentAcSubmissionList
-      : [];
-
-    return {
-      stats: {
-        totalSolved: counts.All,
-        easy: counts.Easy,
-        medium: counts.Medium,
-        hard: counts.Hard,
-        lastSynced: new Date(),
-      },
-      recentAc,
-    };
-  } finally {
-    clearTimeout(timeout);
-  }
 }
 
 router.get('/me', requireAuth, async (req, res) => {
@@ -223,20 +149,22 @@ router.post('/sync-leetcode', requireAuth, async (req, res) => {
     const user = await User.findById(req.userId);
     if (!user) return res.status(404).json({ error: 'User not found.' });
 
-    const username = extractLeetcodeUsername(req.body?.leetcodeInput || user.leetcodeUsername);
+    // Accept the canonical field and older client payloads (including saved handles).
+    const input = req.body?.leetcodeInput ?? req.body?.leetcodeUsername ?? req.body?.username ?? user.leetcodeUsername;
+    const username = extractLeetCodeUsername(input);
     if (!username) {
       return res.status(400).json({ error: 'Enter a valid LeetCode username or profile URL.' });
     }
 
-    const { stats, recentAc } = await fetchLeetcodeStats(username);
-    user.leetcodeUsername = username;
+    const { stats, recentAc, recentAvailable, username: syncedUsername } = await fetchLeetCodeStats(username);
+    user.leetcodeUsername = syncedUsername;
     user.leetcodeStats = stats;
 
-    const problems = await Problem.find().lean();
+    const problems = recentAc.length ? await Problem.find().lean() : [];
     const slugToProblem = new Map();
     for (const p of problems) {
-      const m = String(p.url || '').match(/leetcode\.com\/problems\/([^/?#]+)/i);
-      if (m) slugToProblem.set(m[1].toLowerCase(), p);
+      const slug = extractProblemSlug(p.url);
+      if (slug) slugToProblem.set(slug, p);
     }
 
     let matchedProblems = 0;
@@ -260,7 +188,7 @@ router.post('/sync-leetcode', requireAuth, async (req, res) => {
             $set: {
               status: 'solved',
               source: 'leetcode-sync',
-              solvedAt: sub?.timestamp ? new Date(Number(sub.timestamp) * 1000) : new Date(),
+              solvedAt: Number.isFinite(Number(sub.timestamp)) && Number(sub.timestamp) > 0 ? new Date(Number(sub.timestamp) * 1000) : new Date(),
             },
           },
           { upsert: true }
@@ -277,16 +205,19 @@ router.post('/sync-leetcode', requireAuth, async (req, res) => {
       user: safeUser,
       syncSummary: {
         recentFetched: recentAc.length,
+        recentAvailable,
         matchedProblems,
         autoMarkedCount,
       },
     });
   } catch (err) {
-    res.status(400).json({ error: err.message || 'Failed to sync LeetCode profile.' });
+    if (err instanceof LeetCodeError) return res.status(err.status).json({ error: err.message });
+    console.error('LeetCode sync persistence failed:', err.message);
+    res.status(500).json({ error: 'Could not save your LeetCode sync. Please try again.' });
   }
 });
 
-router.get('/leaderboard', async (req, res) => {
+router.get('/leaderboard', requireAuth, async (req, res) => {
   try {
     const ranked = await buildRankedLeaderboard();
     res.json(ranked);
