@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { departmentPages } from './departmentPages';
-import { ArrowRight, Code2, Layers, Flame } from 'lucide-react';
+import { ArrowRight, Code2, Layers, Flame, Braces, Network, Sparkles } from 'lucide-react';
 
 export default function Landing({ user }) {
   const portal = user ? '/dashboard' : '/auth';
@@ -11,35 +11,46 @@ export default function Landing({ user }) {
   ];
   return (
     <div className="page-frame space-y-10">
-      <section className="rounded-2xl bg-[#14243c] text-white px-7 py-12 md:p-16">
-        <p className="text-xs font-semibold uppercase tracking-widest text-[#e4bc75]">VFSTR · Department of CSBS &amp; IoT</p>
-        <h1 className="mt-5 max-w-4xl text-4xl md:text-6xl font-semibold tracking-tight leading-tight">Learn. Innovate. Converge.</h1>
-        <p className="mt-5 max-w-2xl text-lg leading-relaxed text-slate-300">Computer Science and Business Systems &amp; Internet of Things — a digital home for academic resources, coding practice and career preparation.</p>
+      <section className="home-hero">
+        <div className="home-hero-content">
+        <p className="hero-kicker">VFSTR · Department of CSBS &amp; IoT</p>
+        <h1 className="home-title">Learn. Innovate. <span>Converge.</span></h1>
+        <p className="home-intro">Computer Science and Business Systems &amp; Internet of Things — a digital home for academic resources, coding practice and career preparation.</p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Link to="/courses" className="rounded-lg bg-white text-[#14243c] px-5 py-3 font-semibold">Explore learning</Link>
-          <Link to={portal} className="rounded-lg border border-slate-400 px-5 py-3 font-medium inline-flex items-center gap-2">CodeConverge <ArrowRight size={18}/></Link>
+          <Link to="/courses" className="hero-primary">Explore learning</Link>
+          <Link to={portal} className="hero-secondary">CodeConverge <ArrowRight size={18}/></Link>
+        </div>
+        </div>
+        <div className="hero-diagram" aria-hidden="true">
+          <div className="diagram-orbit diagram-orbit-outer"></div>
+          <div className="diagram-orbit diagram-orbit-inner"></div>
+          <div className="diagram-core"><Braces size={57} strokeWidth={1.25}/></div>
+          <div className="diagram-node diagram-node-csbs"><Code2 size={21}/><span>CSBS</span></div>
+          <div className="diagram-node diagram-node-iot"><Network size={21}/><span>IoT</span></div>
+          <div className="diagram-node diagram-node-build"><Sparkles size={18}/><span>BUILD</span></div>
+          <span className="diagram-caption">COMPUTING · CONNECTIVITY · CREATION</span>
         </div>
       </section>
       <section aria-label="Explore the department">
         <div className="eyebrow">Explore the department</div>
         <h2 className="text-2xl font-semibold tracking-tight mt-2">Discover what we do</h2>
         <div className="home-department-grid">
-          {departmentPages.map(page => <Link key={page.path} to={page.path} className="home-department-link"><page.icon size={23} aria-hidden="true"/><span>{page.title}</span><ArrowRight size={15} aria-hidden="true"/></Link>)}
+          {departmentPages.map(page => <Link key={page.path} to={page.path} className="home-department-link"><span className="department-tile-icon"><page.icon size={22} aria-hidden="true"/></span><span className="department-tile-label">{page.title}</span><ArrowRight size={15} aria-hidden="true"/></Link>)}
         </div>
       </section>
       <section>
         <h2 className="text-2xl font-semibold tracking-tight">Department resources</h2>
         <p className="mt-2 text-slate-600 dark:text-slate-400">Your academic and technical learning in one place. Sign in to access student resources.</p>
         <div className="mt-6 grid gap-4 md:grid-cols-3">
-          {resources.map(({title,description,to,Icon}) => <Link key={to} to={to} className="glass-panel p-6 hover:border-indigo-400 transition-colors">
-            <Icon className="text-indigo-600 dark:text-indigo-400" size={26}/>
+          {resources.map(({title,description,to,Icon}) => <Link key={to} to={to} className="glass-panel resource-card p-6">
+            <span className="resource-icon"><Icon size={26}/></span>
             <h3 className="mt-5 font-semibold text-lg">{title}</h3>
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">{description}</p>
             <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-indigo-600 dark:text-indigo-400">Explore <ArrowRight size={16}/></span>
           </Link>)}
         </div>
       </section>
-      <section className="glass-panel p-7 md:p-10 flex flex-wrap items-center justify-between gap-6">
+      <section className="glass-panel home-portal-strip p-7 md:p-10 flex flex-wrap items-center justify-between gap-6">
         <div><p className="text-xs font-semibold tracking-widest uppercase text-indigo-600 dark:text-indigo-400">Student coding platform</p><h2 className="mt-2 text-3xl font-semibold">CodeConverge</h2><p className="mt-3 text-slate-600 dark:text-slate-400">DSA sheets, LeetCode sync, daily streaks and cohort leaderboards.</p></div>
         <Link to={portal} className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 text-white px-5 py-3 font-semibold">Open coding portal <ArrowRight size={18}/></Link>
       </section>
