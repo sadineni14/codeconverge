@@ -469,3 +469,14 @@ body { -webkit-font-smoothing: antialiased; }
 @media(max-width:1150px) { .essentials-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:600px) { .essentials-grid { gap:8px; } .essential-card { flex-wrap:wrap; padding:12px; gap:8px; } .essential-copy { flex-basis:100%; } .essential-arrow { position:relative; margin-left:auto; order:-2; } .essential-icon { order:-3; width:36px; height:36px; } .programme-grid { grid-template-columns:1fr; } .programme-card { padding:20px; } }
 @media(prefers-reduced-motion:reduce) { .essential-card { transition:none; } .essential-card:hover,.essential-card:focus-visible { transform:none; } }
+
+/* Faculty details */
+.faculty-card-body { display:flex; flex-direction:column; flex:1; }
+.faculty-interests { margin-top:14px; padding-top:12px; border-top:1px solid var(--cc-line); color:var(--cc-muted); min-width:0; }
+.faculty-interests > span { display:block; font-weight:700; color:var(--cc-text); font-size:12px; }
+.faculty-interests ul { margin:7px 0 0; padding-left:16px; list-style:disc; font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
+.faculty-profile-links { display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px 12px; margin-top:auto; padding-top:15px; }
+.faculty-profile-links a { display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:700; color:var(--cc-accent); overflow-wrap:anywhere; }
+.faculty-profile-links a:hover { text-decoration:underline; }
+.faculty-profile-links svg { flex:none; }
+@media(max-width:640px) { .faculty-interests ul { font-size:11px; } .faculty-profile-links { flex-direction:column; gap:8px; } .faculty-profile-links a { font-size:11px; } }

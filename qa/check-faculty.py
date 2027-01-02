@@ -22,7 +22,16 @@ with sync_playwright() as p:
             search.fill('nonexistent search input')
             expect(page.get_by_role('status')).to_have_text('No matching faculty profiles. Try another name or role.')
             search.clear()
-            assert page.locator('.faculty-card-profile').count()>0
+            assert page.locator('.faculty-card-profile').count()==3
+            for name in ['Dr. Amar Jukuntla','Mr. P. Srinivasarao','Dr. A. V. Nageswara Rao']:
+                expect(page.get_by_role('heading', name=name, exact=True)).to_be_visible()
+            search.fill('federated learning')
+            expect(page.locator('.faculty-card-profile')).to_have_count(1)
+            expect(page.get_by_role('heading',name='Mr. P. Srinivasarao')).to_be_visible()
+            search.clear()
+            expect(page.get_by_role('link',name='Official directory',exact=True)).to_have_count(3)
+            for link in page.get_by_role('link',name='Official photograph',exact=True).all():
+                assert link.get_attribute('href').startswith('https://vignan.ac.in/Facultyprofiles/uploads/')
         assert not page.evaluate('document.documentElement.scrollWidth > innerWidth + 1')
         assert not errors, errors
         page.screenshot(path=f'qa/screens/faculty-grid-{width}.jpg',full_page=True)
