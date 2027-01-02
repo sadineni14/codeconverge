@@ -61,6 +61,15 @@ async function fetchLeetCodeStats(input) {
     const payload = await response.json();
     const matched = payload?.data?.matchedUser;
     if (!matched) {
+      // LeetCode can send HTTP 200 with a GraphQL error for a missing user.
+      // Match only explicit, profile-specific messages; other upstream failures remain retryable.
+      const userMissing = Array.isArray(payload?.errors) && payload.errors.some(error =>
+        error?.path?.[0] === 'matchedUser' &&
+        /^that user does not exist\.?$/i.test(String(error.message).trim())
+      );
+      if (userMissing) {
+        throw new LeetCodeError('LeetCode user not found. Check your username or profile URL.', 404);
+      }
       if (payload?.errors?.length || !payload?.data || !('matchedUser' in payload.data)) {
         throw new LeetCodeError('LeetCode did not return profile data. Please try again later.');
       }
