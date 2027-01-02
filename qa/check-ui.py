@@ -32,6 +32,7 @@ with sync_playwright() as p:
       for width in [360,1440]:
         c=browser.new_context(viewport={'width':width,'height':900},reduced_motion='reduce',service_workers='block')
         c.route('**/api/**',mock)
+        c.route('https://vignan.ac.in/Facultyprofiles/uploads/**',lambda route:route.abort())
         if who!='guest': c.add_init_script("localStorage.setItem('token','preview-only');localStorage.setItem('user',"+json.dumps(json.dumps(fixture_user if who=='student' else fixture_admin))+");")
         page=c.new_page()
         errs=[]
@@ -70,8 +71,7 @@ with sync_playwright() as p:
             assert urlparse(page.url).path=='/dashboard'
             page.goto(base+'/roadmap',wait_until='networkidle')
             page.get_by_role('link',name='Arrays',exact=False).click()
-            page.wait_for_timeout(300)
-            assert page.get_by_text('Sample array problem',exact=True).is_visible()
+            page.get_by_text('Sample array problem',exact=True).wait_for(state='visible',timeout=10000)
             assert page.get_by_text('Sample graph problem',exact=True).count()==0
             page.get_by_role('button',name='Mark Sample array problem as solved').click()
             page.get_by_role('button',name='Mark Sample array problem as unsolved').wait_for()
