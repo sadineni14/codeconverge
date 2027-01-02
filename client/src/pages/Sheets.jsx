@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -249,10 +249,10 @@ export default function Sheets() {
   }, [enrichedSheets]);
 
   return (
-    <div className="relative min-h-[calc(100vh-3.5rem)] bg-code-grid overflow-hidden">
-      <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[50rem] h-[22rem] rounded-full bg-indigo-500/15 blur-3xl animate-aurora" />
+    <div className="workspace-page">
 
-      <div className="relative max-w-6xl mx-auto px-4 py-8 space-y-6">
+
+      <div className="workspace-content space-y-6">
         <PageHeader
           icon={Layers}
           badge="CodeConverge · Curated Tracks"
@@ -308,7 +308,7 @@ export default function Sheets() {
         )}
 
         {/* Stats Strip */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="stat-card py-4 flex items-center justify-between">
             <div>
               <p className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Tracks</p>

@@ -1,4 +1,5 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import PageHeader from '../components/PageHeader';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Compass, ArrowRight, CheckCircle2 } from 'lucide-react';
 import api from '../api';
@@ -13,12 +14,14 @@ const STAGE_ORDER = [
 export default function Roadmap({ user }) {
   const [problems, setProblems] = useState([]);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     api
       .get('/api/problems')
-      .then(({ data }) => setProblems(Array.isArray(data) ? data : []))
-      .catch((err) => setError(err.response?.data?.error || 'Failed to load roadmap patterns.'));
+      .then(({ data }) => setProblems(Array.isArray(data) ? data : data?.problems || []))
+      .catch((err) => setError(err.response?.data?.error || 'Failed to load roadmap patterns.'))
+      .finally(() => setLoading(false));
   }, [user]);
 
   const topicStats = useMemo(() => {
@@ -26,7 +29,7 @@ export default function Roadmap({ user }) {
     for (const p of problems) {
       const entry = map.get(p.topic) || { topic: p.topic, total: 0, solved: 0 };
       entry.total += 1;
-      if (p.status === 'solved') entry.solved += 1;
+      if (p.solved || p.status === 'solved') entry.solved += 1;
       map.set(p.topic, entry);
     }
     return map;
@@ -51,31 +54,15 @@ export default function Roadmap({ user }) {
     return sections;
   }, [topicStats]);
 
-  const totalSolved = problems.filter((p) => p.status === 'solved').length;
+  const totalSolved = problems.filter((p) => p.solved || p.status === 'solved').length;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Compass className="w-6 h-6 text-indigo-500" />
-            DSA Pattern Roadmap
-          </h1>
-          <p className="text-sm text-slate-500">
-            {totalSolved} / {problems.length} solved · Click any pattern to practice its problems separately
-          </p>
-        </div>
-        <Link
-          to="/problems"
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-500"
-        >
-          All Problems
-          <ArrowRight className="w-4 h-4" />
-        </Link>
-      </div>
-
+    <div className="workspace-content space-y-8">
+      <PageHeader icon={Compass} badge="Practice pathway" title="DSA Pattern Roadmap" subtitle={`${totalSolved} / ${problems.length} solved · Select a pattern to practice.`} action={<Link to="/problems" className="solid-link">All problems <ArrowRight size={16}/></Link>} />
       {error && <p className="text-sm text-rose-500">{error}</p>}
 
+      {loading && <div className="glass-panel p-6" role="status">Loading practice patterns…</div>}
+      {!loading && !error && groupedStages.length === 0 && <div className="glass-panel p-6">Roadmap patterns will appear as problems become available.</div>}
       <div className="space-y-8">
         {groupedStages.map((section) => (
           <section key={section.stage} className="space-y-3">

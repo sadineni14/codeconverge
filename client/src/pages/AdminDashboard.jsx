@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Upload, GitCompare, Download, ShieldAlert, CheckCircle2 } from 'lucide-react';
 import api from '../api';
@@ -172,7 +172,7 @@ export default function AdminDashboard({ user }) {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
+    <div className="workspace-content space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">Admin Command Center</h1>

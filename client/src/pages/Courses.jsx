@@ -1,4 +1,5 @@
-﻿import { useEffect, useState } from 'react';
+import PageHeader from '../components/PageHeader';
+import { useEffect, useState } from 'react';
 import { BookOpen, ExternalLink, Plus, Trash2 } from 'lucide-react';
 import api from '../api';
 
@@ -109,16 +110,10 @@ export default function Courses() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold text-indigo-500 uppercase tracking-wider">
-            <BookOpen className="w-3.5 h-3.5" />
-            Department of CSBS&amp;IOT
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight">Academic &amp; Course Hub</h1>
-        </div>
-
+    <div className="workspace-content space-y-6">
+      <PageHeader icon={BookOpen} badge="Academic resources" title="Academic & Course Hub" subtitle="Browse learning resources by cohort and semester."/>
+      <div className="glass-panel p-4 flex flex-wrap items-center justify-between gap-4">
+        <p className="font-semibold text-sm">Filter resources</p>
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80">
             {TRACKS.map((t) => (

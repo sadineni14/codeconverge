@@ -1,21 +1,14 @@
-﻿import { Code2 } from 'lucide-react';
+import { Code2, ArrowUpRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 export default function Footer() {
-  return (
-    <footer className="border-t border-slate-200/70 dark:border-slate-800/70 bg-white/60 dark:bg-slate-950/60 backdrop-blur-md">
-      <div className="max-w-6xl mx-auto px-4 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-        <div className="inline-flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-200">
-          <Code2 className="w-4 h-4 text-indigo-500" />
-          <span>CodeConverge</span>
-        </div>
-
-        <p className="text-center sm:text-right">
-          Developed by{' '}
-          <span className="font-semibold text-slate-800 dark:text-slate-100">
-            Department of CSBS&amp;IOT
-          </span>
-        </p>
-      </div>
-    </footer>
-  );
+  return <footer className="site-footer">
+    <div className="footer-inner">
+      <div className="footer-brand"><span className="brand-mark"><Code2 size={24}/></span><div><strong>CSBS &amp; IoT</strong><p>VFSTR · Learn. Innovate. Converge.</p></div></div>
+      <div><h2>Department</h2><Link to="/about">About</Link><Link to="/faculty">Faculty</Link><Link to="/contact">Contact</Link></div>
+      <div><h2>Explore</h2><Link to="/projects">Projects</Link><Link to="/placements">Placements</Link><Link to="/magazine">Magazine</Link></div>
+      <div><h2>Resources</h2><Link to="/auth">Student portal</Link><Link to="/courses">Course hub</Link><a href="https://vignan.ac.in/" target="_blank" rel="noreferrer">University website <ArrowUpRight size={14}/></a></div>
+    </div>
+    <div className="footer-bottom">Department of Computer Science and Business Systems &amp; Internet of Things <span>Powered by CodeConverge</span></div>
+  </footer>;
 }
