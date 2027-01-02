@@ -2,7 +2,9 @@ import { useState, useEffect } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Code2, Sun, Moon, LogOut, Menu, X, ArrowRight, LayoutDashboard, Layers, ListChecks, Compass, Trophy, Bell, BookOpen, Shield } from 'lucide-react';
 
-const publicLinks = [['/', 'Home'], ['/about', 'About'], ['/faculty', 'Faculty'], ['/projects', 'Projects'], ['/placements', 'Placements'], ['/research', 'Research'], ['/events', 'Events'], ['/magazine', 'Magazine'], ['/gallery', 'Gallery'], ['/contact', 'Contact']];
+import { departmentPages } from '../pages/departmentPages';
+
+const publicLinks = [['/', 'Home'], ...departmentPages.map(({path, title}) => [path, title])];
 const portalLinks = [['/dashboard','Dashboard',LayoutDashboard], ['/sheets','Sheets',Layers], ['/problems','Problems',ListChecks], ['/roadmap','Roadmap',Compass], ['/leaderboard','Leaderboard',Trophy], ['/notices','Notices',Bell], ['/courses','Courses',BookOpen]];
 const adminLinks = [['/admin','Admin',Shield], ...portalLinks.slice(4)];
 const portalPaths = new Set(['/auth', '/admin', ...portalLinks.map(([url]) => url)]);

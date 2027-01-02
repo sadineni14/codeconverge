@@ -5,7 +5,7 @@ from urllib.parse import urlparse
 base=os.getenv('APP_URL','http://127.0.0.1:4173')
 screens=Path('qa/screens');screens.mkdir(exist_ok=True)
 results=[]
-public=['/','/about','/faculty','/projects','/placements','/research','/events','/magazine','/gallery','/contact','/auth']
+public=['/','/about','/academics','/faculty','/projects','/placements','/research','/facilities','/events','/magazine','/gallery','/contact','/auth']
 student=['/dashboard','/sheets','/problems','/roadmap','/leaderboard','/notices','/courses']
 protected=student+['/admin']
 fixture_user={'name':'Preview Student','email':'preview@example.invalid','role':'student','dept':'CSBS','leetcodeStats':{'easy':3,'medium':2,'hard':1}}
@@ -53,6 +53,13 @@ with sync_playwright() as p:
             for url in protected:
                 page.goto(base+url,wait_until='networkidle')
                 assert urlparse(page.url).path=='/auth', (url,page.url)
+            page.goto(base+'/',wait_until='networkidle')
+            assert page.get_by_role('link',name='Academic calendar Term dates & milestones').get_attribute('href')=='https://www.vignan.ac.in/calender.php'
+            page.get_by_role('link',name='Explore learning',exact=True).click()
+            assert urlparse(page.url).path=='/academics'
+            assert page.get_by_role('link',name='Official curriculum documents').get_attribute('href').startswith('https://vignan.ac.in/departments/deptbos.php?')
+            page.goto(base+'/facilities',wait_until='networkidle')
+            assert page.get_by_role('link',name='Official department facilities').get_attribute('href').startswith('https://vignan.ac.in/departments/deptfacilities.php?')
             page.goto(base+'/',wait_until='networkidle')
             if width==360:
                 page.get_by_role('button',name='Open navigation').click()

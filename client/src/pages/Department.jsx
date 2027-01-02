@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import FacultyDirectory from './FacultyDirectory';
 
 export default function Department({ page }) {
@@ -22,7 +22,7 @@ export default function Department({ page }) {
           <h2>{card.title}</h2>
           <p>{card.body}</p>
           {card.link && <Link className="dept-text-link" to={card.link}>{card.label}<ArrowRight size={17}/></Link>}
-          {card.href && <a className="dept-text-link" href={card.href} rel="noreferrer" target="_blank">{card.label}<ArrowRight size={17}/></a>}
+          {card.href && <a className="dept-text-link" href={card.href} rel="noopener noreferrer" target="_blank">{card.label}<ArrowUpRight size={17} aria-hidden="true"/></a>}
         </article>)}
       </section>}
       <section className="dept-next"><div><span className="eyebrow">Continue exploring</span><h2>One department. Many ways to learn.</h2></div><Link className="outline-link" to="/about">About the department <ArrowRight size={16}/></Link><Link className="solid-link" to="/auth">Student portal <ArrowRight size={16}/></Link></section>
