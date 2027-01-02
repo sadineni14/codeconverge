@@ -13,9 +13,12 @@
     "axios": "^1.22.0",
     "framer-motion": "^15.0.3",
     "lucide-react": "^1.94.0",
+    "papaparse": "^5.7.2",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.8"
+    "react-router-dom": "^7.18.8",
+    "read-excel-file": "^9.3.35"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

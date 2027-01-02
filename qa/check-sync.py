@@ -39,6 +39,7 @@ with sync_playwright() as p:
         errors=[]
         page.on('pageerror',lambda error: errors.append(str(error)))
         page.goto(base+'/auth',wait_until='networkidle')
+        page.get_by_label('B.Tech year').select_option('4')
         page.get_by_placeholder('student@college.edu').fill('preview@example.invalid')
         page.get_by_placeholder('••••••••',exact=True).fill('FixtureOnly-123')
         page.locator('button[type=submit]').click()

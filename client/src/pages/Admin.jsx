@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import StudentBulkImport from '../components/StudentBulkImport';
 import {
   Shield,
   Users,
@@ -24,7 +25,7 @@ import {
   Activity,
 } from 'lucide-react';
 
-const API = import.meta.env.VITE_API_URL || '';
+const API = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '').replace(/\/api$/, '');
 
 function authHeaders() {
   const token = localStorage.getItem('token') || '';
@@ -53,6 +54,8 @@ export default function Admin() {
 
   const [q, setQ] = useState('');
   const [dept, setDept] = useState('ALL');
+  const [year,setYear]=useState('ALL');
+  const [page,setPage]=useState(1);
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -68,6 +71,7 @@ export default function Admin() {
     password: '',
     rollNumber: '',
     dept: 'CSBS',
+    academicYear:'',
     batch: '',
     leetcodeUsername: '',
     role: 'student',
@@ -93,7 +97,8 @@ export default function Admin() {
     setLoading(true);
     setError('');
     try {
-      const params = new URLSearchParams({ limit: '50' });
+      const params = new URLSearchParams({ limit: '50',page:String(page) });
+      if(year!=='ALL')params.set('year',year);
       if (q.trim()) params.set('q', q.trim());
       if (dept !== 'ALL') params.set('dept', dept);
       if (roleFilter !== 'ALL') params.set('role', roleFilter);
@@ -124,7 +129,7 @@ export default function Admin() {
 
   useEffect(() => {
     loadAll();
-  }, [dept, roleFilter]);
+  }, [dept, roleFilter, year, page]);
 
   async function handleCreateStudent(e) {
     e.preventDefault();
@@ -143,6 +148,7 @@ export default function Admin() {
       password: '',
       rollNumber: '',
       dept: 'CSBS',
+      academicYear:'',
       batch: '',
       leetcodeUsername: '',
       role: 'student',
@@ -162,10 +168,10 @@ export default function Admin() {
         rollNumber: editing.rollNumber,
         dept: editing.dept,
         batch: editing.batch,
+        ...(editing.academicYear?{academicYear:Number(editing.academicYear)}:{}),
         leetcodeUsername: editing.leetcodeUsername,
         role: editing.role,
-        points: Number(editing.points || 0),
-        streak: Number(editing.streak || 0),
+
       }),
     });
     const data = await res.json();
@@ -535,6 +541,7 @@ export default function Admin() {
         {/* STUDENTS TAB */}
         {tab === 'students' && (
           <div className="space-y-4">
+            <StudentBulkImport onComplete={loadAll}/>
             <div className="p-4 rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800/90 flex flex-wrap gap-3 items-center shadow-lg shadow-black/20">
               <form
                 onSubmit={(e) => {
@@ -556,19 +563,20 @@ export default function Admin() {
                   Search
                 </button>
               </form>
-              <select value={dept} onChange={(e) => setDept(e.target.value)} className={`${inputCls} w-auto`}>
+              <select value={dept} onChange={(e) => {setPage(1);setDept(e.target.value);}} className={`${inputCls} w-auto`}>
                 <option value="ALL">All Depts</option>
                 <option value="CSBS">CSBS</option>
                 <option value="IOT">IOT</option>
               </select>
-              <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className={`${inputCls} w-auto`}>
+              <select aria-label="Filter year" value={year} onChange={e=>{setPage(1);setYear(e.target.value);}} className={inputCls+' w-auto'}><option value="ALL">All years</option>{[1,2,3,4].map(y=><option key={y} value={y}>Year {y}</option>)}<option value="unset">Year not set</option></select>
+              <select value={roleFilter} onChange={(e) => {setPage(1);setRoleFilter(e.target.value);}} className={`${inputCls} w-auto`}>
                 <option value="ALL">All Roles</option>
                 <option value="student">Student</option>
                 <option value="faculty">Faculty</option>
                 <option value="admin">Admin</option>
               </select>
               <span className="text-xs font-medium text-slate-600 dark:text-slate-400 ml-auto tabular-nums">
-                Showing {students.length} of {total}
+                Page {page} · {students.length} of {total}
               </span>
             </div>
 
@@ -607,6 +615,7 @@ export default function Admin() {
                           >
                             {s.dept || '—'}
                           </span>
+                          <span className="ml-2">{s.academicYear?'Year '+s.academicYear:'Year not set'}</span>
                           {s.batch && <span className="ml-2 text-slate-600 dark:text-slate-400">{s.batch}</span>}
                         </td>
                         <td className="px-4 py-3.5 font-mono text-xs text-slate-700 dark:text-slate-300">{s.leetcodeUsername || '—'}</td>
@@ -647,6 +656,7 @@ export default function Admin() {
           </div>
         )}
 
+        {tab==='students' && <div className="flex justify-end gap-2"><button disabled={page<=1} onClick={()=>setPage(p=>p-1)} className={secondaryBtnCls+' disabled:opacity-40'}>Previous</button><button disabled={page*50>=total} onClick={()=>setPage(p=>p+1)} className={secondaryBtnCls+' disabled:opacity-40'}>Next</button></div>}
         {/* NOTICES TAB */}
         {tab === 'notices' && (
           <div className="grid lg:grid-cols-3 gap-5">
@@ -837,7 +847,7 @@ export default function Admin() {
         <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
           <form
             onSubmit={handleCreateStudent}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-2xl p-6 rounded-2xl w-full max-w-md space-y-3.5"
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-2xl p-5 rounded-2xl w-full max-w-md max-h-[90dvh] overflow-y-auto space-y-3.5"
           >
             <div className="flex justify-between items-center pb-1">
               <h2 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -862,6 +872,7 @@ export default function Admin() {
                 className={inputCls}
               />
             ))}
+            <select required={createForm.role==='student'} aria-label="B.Tech year" value={createForm.academicYear||''} onChange={e=>setCreateForm({...createForm,academicYear:e.target.value})} className={inputCls}><option value="">B.Tech year</option>{[1,2,3,4].map(y=><option key={y} value={y}>Year {y}</option>)}</select>
             <div className="grid grid-cols-2 gap-2.5">
               <select value={createForm.dept} onChange={(e) => setCreateForm({ ...createForm, dept: e.target.value })} className={inputCls}>
                 <option value="CSBS">CSBS</option>
@@ -889,7 +900,7 @@ export default function Admin() {
         <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
           <form
             onSubmit={handleSaveEdit}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-2xl p-6 rounded-2xl w-full max-w-md space-y-3.5"
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-2xl p-5 rounded-2xl w-full max-w-md max-h-[90dvh] overflow-y-auto space-y-3.5"
           >
             <div className="flex justify-between items-center pb-1">
               <h2 className="font-bold text-slate-900 dark:text-white truncate pr-2">Edit {editing.email}</h2>
@@ -910,6 +921,7 @@ export default function Admin() {
                 className={inputCls}
               />
             ))}
+            <select aria-label="B.Tech year" value={editing.academicYear||''} onChange={e=>setEditing({...editing,academicYear:e.target.value})} className={inputCls}><option value="">Year not set</option>{[1,2,3,4].map(y=><option key={y} value={y}>Year {y}</option>)}</select>
             <div className="grid grid-cols-2 gap-2.5">
               <select value={editing.dept || 'CSBS'} onChange={(e) => setEditing({ ...editing, dept: e.target.value })} className={inputCls}>
                 <option value="CSBS">CSBS</option>

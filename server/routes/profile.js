@@ -5,6 +5,8 @@ const Problem = require('../models/Problem');
 const Progress = require('../models/Progress');
 const { fetchLeetCodeStats, extractLeetCodeUsername, extractProblemSlug, LeetCodeError } = require('../utils/fetchLeetCodeStats');
 
+const { requireAdmin } = require('../middleware/auth');
+const { deptOf } = require('../utils/studentRoster');
 const router = express.Router();
 
 function requireAuth(req, res, next) {
@@ -74,14 +76,14 @@ function computeWeightedScore(stats = {}, roadmapSolved = 0) {
 
 function escapeCsvCell(value) {
   const raw = value == null ? '' : String(value);
-  const neutralized = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  const neutralized = /^[\s]*[=+\-@]|^[\t\r\n]/.test(raw) ? `'${raw}` : raw;
   return `"${neutralized.replace(/"/g, '""')}"`;
 }
 
-async function buildRankedLeaderboard() {
+async function buildRankedLeaderboard(report = false) {
   const [students, solvedAgg] = await Promise.all([
-    User.find({ role: { $ne: 'admin' } })
-      .select('name rollNumber batch dept leetcodeUsername leetcodeStats streak')
+    User.find({ role: 'student' })
+      .select('name rollNumber batch dept academicYear leetcodeUsername leetcodeStats streak' + (report ? ' totalStudySeconds dailyStudy' : ''))
       .lean(),
     Progress.aggregate([
       { $match: { status: 'solved' } },
@@ -96,7 +98,8 @@ async function buildRankedLeaderboard() {
       const roadmapSolved = solvedMap.get(String(s._id)) || 0;
       return {
         ...s,
-        dept: s.dept || (String(s.batch).toUpperCase() === 'IOT' ? 'IOT' : 'CSBS'),
+        dept: deptOf(s),
+        ...(report ? { lastActiveDay: s.streak?.lastActiveDay || '' } : {}),
         streak: Number(s.streak?.current ?? s.streak) || 0,
         roadmapSolved,
         weightedScore: computeWeightedScore(s.leetcodeStats, roadmapSolved),
@@ -226,48 +229,30 @@ router.get('/leaderboard', requireAuth, async (req, res) => {
   }
 });
 
-router.get('/leaderboard.csv', async (req, res) => {
+router.get('/leaderboard.csv', requireAuth, requireAdmin, async (req, res) => {
   try {
-    const ranked = await buildRankedLeaderboard();
-    const header = [
-      'Place',
-      'Name',
-      'RollNumber',
-      'Batch',
-      'LeetCode',
-      'Easy',
-      'Medium',
-      'Hard',
-      'LeetCodeTotal',
-      'RoadmapSolved',
-      'WeightedScore',
-    ]
-      .map(escapeCsvCell)
-      .join(',');
-
-    const lines = ranked.map((r) =>
-      [
-        r.rank,
-        r.name,
-        r.rollNumber,
-        r.batch || 'CSBS',
-        r.leetcodeUsername,
-        r.leetcodeStats?.easy ?? 0,
-        r.leetcodeStats?.medium ?? 0,
-        r.leetcodeStats?.hard ?? 0,
-        r.leetcodeStats?.totalSolved ?? 0,
-        r.roadmapSolved ?? 0,
-        r.weightedScore ?? 0,
-      ]
-        .map(escapeCsvCell)
-        .join(',')
-    );
-
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="csbs-coding-club-leaderboard.csv"');
-    res.send(`\uFEFF${[header, ...lines].join('\r\n')}`);
+    const ranked = await buildRankedLeaderboard(true);
+    const dept = String(req.query.dept || 'ALL').toUpperCase();
+    const year = String(req.query.year || 'ALL');
+    if (!['ALL','CSBS','IOT'].includes(dept) || !['ALL','unset','1','2','3','4'].includes(year)) return res.status(400).json({error:'Invalid filters.'});
+    const search = String(req.query.q || '').trim().toLowerCase();
+    const rows = ranked.filter(r => (dept === 'ALL' || r.dept === dept) &&
+      (year === 'ALL' || (year === 'unset' ? !r.academicYear : String(r.academicYear) === year)) &&
+      (!search || [r.name,r.rollNumber,r.leetcodeUsername,r.batch,r.dept].some(v => String(v || '').toLowerCase().includes(search))));
+    const headers = ['Overall Rank','Name','Roll Number','Department','B.Tech Year','Batch','LeetCode','Easy','Medium','Hard','LeetCode Total','Roadmap Solved','Weighted Score','Current Streak (days)','Recorded Study Minutes','Recorded Active Study Days (last 60 records)','Last Activity (IST)','Last LeetCode Sync (UTC)'];
+    const lines = rows.map(r => [
+      r.rank,r.name,r.rollNumber,r.dept,r.academicYear || 'Not set',r.batch,r.leetcodeUsername,
+      r.leetcodeStats?.easy ?? 0,r.leetcodeStats?.medium ?? 0,r.leetcodeStats?.hard ?? 0,r.leetcodeStats?.totalSolved ?? 0,
+      r.roadmapSolved,r.weightedScore,r.streak,Math.round((Number(r.totalStudySeconds)||0)/60),
+      (r.dailyStudy || []).filter(d=>d.seconds>0).length,r.lastActiveDay,
+      r.leetcodeStats?.lastSynced ? new Date(r.leetcodeStats.lastSynced).toISOString() : '',
+    ].map(escapeCsvCell).join(','));
+    res.setHeader('Cache-Control','no-store');
+    res.setHeader('Content-Type','text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition','attachment; filename="codeconverge-student-progress.csv"');
+    res.send('\uFEFF' + [headers.map(escapeCsvCell).join(','),...lines].join('\r\n'));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({error:'Could not generate student progress report.'});
   }
 });
 

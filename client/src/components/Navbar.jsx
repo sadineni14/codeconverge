@@ -19,7 +19,7 @@ export default function Navbar({ user, onLogout, dark, onToggleDark }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
-  const isAdmin = user?.role === 'admin' || user?.email === 'vucsbsiot@gmail.com';
+  const isAdmin = user?.role === 'admin';
   const homePath = isAdmin ? '/admin' : user ? '/dashboard' : '/auth';
   const workspace = portalPaths.has(pathname);
   return (
