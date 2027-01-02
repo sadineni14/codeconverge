@@ -35,8 +35,7 @@ function ProtectedRoute({ user, children, allowedRoles }) {
 
   if (allowedRoles && allowedRoles.length > 0) {
     const role = activeUser?.role || 'student';
-    const isAdminEmail = activeUser?.email === 'vucsbsiot@gmail.com';
-    const effectiveRole = isAdminEmail ? 'admin' : role;
+    const effectiveRole = role;
     if (!allowedRoles.includes(effectiveRole)) {
       return <Navigate to="/dashboard" replace />;
     }
@@ -109,7 +108,7 @@ export default function App() {
               path="/dashboard"
               element={
                 <ProtectedRoute user={user}>
-                  {user?.role === 'admin' || user?.email === 'vucsbsiot@gmail.com' ? <Navigate to="/admin" replace /> : <Dashboard user={user} onUserUpdate={handleProfileUpdate} />}
+                  {user?.role === 'admin' ? <Navigate to="/admin" replace /> : <Dashboard user={user} onUserUpdate={handleProfileUpdate} />}
                 </ProtectedRoute>
               }
             />

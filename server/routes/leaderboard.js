@@ -1,19 +1,12 @@
-﻿const express = require('express');
+const express = require('express');
 const mongoose = require('mongoose');
 
 const router = express.Router();
 
-const requireStaff = (req, res, next) => {
-  const role = req.user?.role;
-  const email = req.user?.email;
-  if (role === 'admin' || role === 'faculty' || email === 'vucsbsiot@gmail.com') {
-    return next();
-  }
-  return res.status(403).json({ message: 'Faculty or admin access required' });
-};
+const { requireAuth, requireAdmin } = require('../middleware/auth');
 
 function buildFilter(query) {
-  const filter = {};
+  const filter = { role:'student' };
   if (query.dept && ['CSBS', 'IOT'].includes(String(query.dept).toUpperCase())) {
     filter.dept = String(query.dept).toUpperCase();
   }
@@ -24,14 +17,15 @@ function buildFilter(query) {
 }
 
 function escapeCsv(val) {
-  const str = String(val ?? '');
+  const raw = String(val ?? '');
+  const str = /^[\s]*[=+\-@]|^[\t\r\n]/.test(raw) ? "'"+raw : raw;
   if (/[",\n\r]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;
 }
 
-router.get('/leaderboard', async (req, res) => {
+router.get('/leaderboard', requireAuth, async (req, res) => {
   try {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 25));
@@ -73,7 +67,7 @@ router.get('/leaderboard', async (req, res) => {
   }
 });
 
-router.get('/leaderboard/export.csv', requireStaff, async (req, res) => {
+router.get('/leaderboard/export.csv', requireAuth, requireAdmin, async (req, res) => {
   try {
     const filter = buildFilter(req.query);
     const usersCol = mongoose.connection.db.collection('users');
@@ -106,6 +100,7 @@ router.get('/leaderboard/export.csv', requireStaff, async (req, res) => {
       ),
     ];
 
+    res.setHeader('Cache-Control','no-store');
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="codeconverge-csbs-iot-leaderboard.csv"');
     res.send(lines.join('\r\n'));

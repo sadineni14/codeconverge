@@ -1,4 +1,4 @@
-﻿const mongoose = require('mongoose');
+const mongoose = require('mongoose');
 
 const dailyStudySchema = new mongoose.Schema(
   {
@@ -14,6 +14,9 @@ const userSchema = new mongoose.Schema(
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true, select: false },
     rollNumber: { type: String, trim: true, default: '' },
+    dept: { type: String, enum: ['CSBS', 'IOT'] },
+    academicYear: { type: Number, enum: [1, 2, 3, 4] },
+    mustChangePassword: { type: Boolean, default: false, select: false },
     batch: { type: String, trim: true, default: 'CSBS' },
     leetcodeUsername: { type: String, trim: true, default: '' },
     role: { type: String, enum: ['student', 'admin'], default: 'student' },

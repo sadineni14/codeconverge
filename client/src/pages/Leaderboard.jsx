@@ -59,10 +59,13 @@ export default function Leaderboard({ user }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [deptFilter, setDeptFilter] = useState('ALL');
+  const [yearFilter, setYearFilter] = useState('ALL');
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
   const [metric, setMetric] = useState('score'); // 'score' | 'solved' | 'streak'
   const [search, setSearch] = useState('');
 
-  const isAdmin = user?.role === 'admin' || user?.email === 'vucsbsiot@gmail.com';
+  const isAdmin = user?.role === 'admin';
 
   useEffect(() => {
     let active = true;
@@ -125,6 +128,7 @@ export default function Leaderboard({ user }) {
     const filtered = rows.filter((r) => {
       const dept = getDept(r);
       if (deptFilter !== 'ALL' && dept !== deptFilter) return false;
+      if (yearFilter !== 'ALL' && (yearFilter === 'unset' ? !!r.academicYear : String(r.academicYear) !== yearFilter)) return false;
       if (!q) return true;
       const hay = [r.name, r.rollNumber, r.leetcodeUsername, r.batch, dept]
         .filter(Boolean)
@@ -147,34 +151,19 @@ export default function Leaderboard({ user }) {
       solvedVal: getSolvedCount(r),
       streakVal: Number(r.streak || 0),
     }));
-  }, [rows, deptFilter, metric, search]);
+  }, [rows, deptFilter, yearFilter, metric, search]);
 
-  function exportCsv() {
+  async function exportCsv(all = false) {
     if (!isAdmin) return;
-    const headers = ['Rank', 'Name', 'Roll', 'Dept', 'Batch', 'LeetCode', 'Solved', 'Score', 'Streak'];
-    const lines = [
-      headers.join(','),
-      ...ranked.map((r) =>
-        [
-          r.rank,
-          `"${(r.name || '').replace(/"/g, '""')}"`,
-          `"${(r.rollNumber || '').replace(/"/g, '""')}"`,
-          r.deptNormalized,
-          `"${(r.batch || '').replace(/"/g, '""')}"`,
-          `"${(r.leetcodeUsername || '').replace(/"/g, '""')}"`,
-          r.solvedVal,
-          r.scoreVal,
-          r.streakVal,
-        ].join(',')
-      ),
-    ];
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `codeconverge-leaderboard-${deptFilter.toLowerCase()}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    setExporting(true); setExportError('');
+    try {
+      const {data} = await api.get('/profile/leaderboard.csv', {params:all?{}:{dept:deptFilter,year:yearFilter,q:search},responseType:'blob'});
+      const url = URL.createObjectURL(data);
+      const a = document.createElement('a');
+      a.href=url; a.download=all?'codeconverge-all-students.csv':'codeconverge-filtered-students.csv';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+    } catch { setExportError('Could not download the report. Sign in as an admin and try again.'); }
+    finally { setExporting(false); }
   }
 
   const topThree = ranked.slice(0, 3);
@@ -186,15 +175,16 @@ export default function Leaderboard({ user }) {
         title="CSBS vs IOT Coding Battle"
         subtitle="Live weighted scores, solved counts, and streaks across both cohorts."
         action={isAdmin ? (
-          <button
-            onClick={exportCsv}
+          <div className="flex flex-wrap gap-2"><button
+            disabled={exporting} onClick={() => exportCsv(true)}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-sm font-semibold transition cursor-pointer"
           >
             <Download className="w-4 h-4 text-indigo-700 dark:text-indigo-400" /> Export CSV
-          </button>
+          </button><button disabled={exporting} onClick={() => exportCsv(false)} className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold">Export filtered CSV</button></div>
         ) : null}
       />
 
+      {exportError && <p role="alert" className="text-red-500 text-sm">{exportError}</p>}
       {/* CSBS vs IOT Head-to-Head Banner */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
@@ -369,6 +359,9 @@ export default function Leaderboard({ user }) {
             />
           </div>
 
+          <select aria-label="B.Tech year filter" value={yearFilter} onChange={e=>setYearFilter(e.target.value)} className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs">
+            <option value="ALL">All years</option>{[1,2,3,4].map(y=><option key={y} value={y}>Year {y}</option>)}<option value="unset">Year not set</option>
+          </select>
           <select
             value={metric}
             onChange={(e) => setMetric(e.target.value)}
@@ -421,7 +414,7 @@ export default function Leaderboard({ user }) {
                           : 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25'
                       }`}
                     >
-                      {r.deptNormalized}
+                      {r.deptNormalized} {r.academicYear ? ' · Year '+r.academicYear : ''}
                     </span>
                   </td>
                   <td className="px-4 py-3.5 font-mono text-xs text-slate-700 dark:text-slate-300">

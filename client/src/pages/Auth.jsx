@@ -133,8 +133,11 @@ export default function Auth({ onAuth }) {
     confirmPassword: '',
     rollNumber: '',
     batch: 'CSBS',
+    academicYear: '',
     leetcodeUsername: '',
   });
+  const [changePassword, setChangePassword] = useState(false);
+  const [newPassword,setNewPassword] = useState('');
   const [reveal, setReveal] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -155,6 +158,8 @@ export default function Auth({ onAuth }) {
     e.preventDefault();
     setError('');
 
+    if (!isAdmin && !form.academicYear) { setError('Select your B.Tech year.'); return; }
+    if (changePassword && !isRegister && newPassword.length < 8) { setError('Choose a new password of at least 8 characters.'); return; }
     if (isRegister) {
       if (score < 3) {
         setError('Use at least 3 password rules before creating an account.');
@@ -175,9 +180,10 @@ export default function Auth({ onAuth }) {
             password: form.password,
             rollNumber: form.rollNumber,
             batch: form.batch || 'CSBS',
+            dept:form.batch, academicYear:Number(form.academicYear),
             leetcodeUsername: form.leetcodeUsername,
           }
-        : { email: form.email, password: form.password, loginAs: portal };
+        : { email: form.email, password: form.password, loginAs: portal, ...(!isAdmin?{academicYear:Number(form.academicYear)}:{}), ...(changePassword?{newPassword}:{}) };
 
       const { data } = await api.post(
         isRegister ? '/api/auth/register' : '/api/auth/login',
@@ -188,6 +194,7 @@ export default function Auth({ onAuth }) {
       onAuth(data.user);
       navigate(data.user?.role === 'admin' ? '/admin' : '/dashboard');
     } catch (err) {
+      if (err.response?.data?.code === 'CHANGE_PASSWORD') setChangePassword(true);
       setError(
         err.response?.data?.error ||
           (err.response?.status ? `Request failed (${err.response.status})` : err.message) ||
@@ -231,7 +238,7 @@ export default function Auth({ onAuth }) {
                 transition={{ duration: 0.2 }}
                 className="text-3xl font-black tracking-tight"
               >
-                {isAdmin ? 'Admin Access' : mode === 'login' ? 'Sign in' : 'Join CSBS'}
+                {isAdmin ? 'Admin Access' : mode === 'login' ? 'Sign in' : 'Join CodeConverge'}
               </motion.h1>
             </AnimatePresence>
           </div>
@@ -245,6 +252,7 @@ export default function Auth({ onAuth }) {
             <button
               type="button"
               onClick={() => {
+                setChangePassword(false); setNewPassword('');
                 setPortal('student');
                 setError('');
               }}
@@ -266,6 +274,7 @@ export default function Auth({ onAuth }) {
             <button
               type="button"
               onClick={() => {
+                setChangePassword(false); setNewPassword('');
                 setPortal('admin');
                 setMode('login');
                 setError('');
@@ -291,6 +300,7 @@ export default function Auth({ onAuth }) {
               whileHover={{ x: mode === 'login' ? 2 : -2 }}
               type="button"
               onClick={() => {
+                setChangePassword(false); setNewPassword('');
                 setMode((m) => (m === 'login' ? 'register' : 'login'));
                 setError('');
               }}
@@ -332,13 +342,10 @@ export default function Auth({ onAuth }) {
                       className="w-full bg-transparent text-xs pt-0.5 focus:outline-none"
                     />
                   </CodeTextbox>
-                  <CodeTextbox label="Batch" isAdmin={isAdmin} mono>
-                    <input
-                      value={form.batch}
-                      onChange={(e) => setForm({ ...form, batch: e.target.value })}
-                      placeholder="CSBS"
-                      className="w-full bg-transparent text-xs pt-0.5 focus:outline-none"
-                    />
+                  <CodeTextbox label="Department" isAdmin={isAdmin} mono>
+                    <select aria-label="Department" value={form.batch} onChange={e=>setForm({...form,batch:e.target.value})} className="w-full bg-slate-100 dark:bg-slate-900 text-xs py-1">
+                      <option value="CSBS">CSBS</option><option value="IOT">IOT</option>
+                    </select>
                   </CodeTextbox>
                   <CodeTextbox label="LeetCode" isAdmin={isAdmin} mono>
                     <input
@@ -353,7 +360,12 @@ export default function Auth({ onAuth }) {
             )}
           </AnimatePresence>
 
-          <CodeTextbox label="Email Address" isAdmin={isAdmin} mono>
+          {!isAdmin && <CodeTextbox label="B.Tech Year" isAdmin={isAdmin}>
+            <select required aria-label="B.Tech year" value={form.academicYear} onChange={e=>setForm({...form,academicYear:e.target.value})} className="w-full bg-slate-100 dark:bg-slate-900 text-sm py-1">
+              <option value="">Select your year</option>{[1,2,3,4].map(y=><option key={y} value={y}>Year {y}</option>)}
+            </select>
+          </CodeTextbox>}
+          <CodeTextbox label="Email Address"  isAdmin={isAdmin} mono>
             <input
               type="email"
               required
@@ -390,6 +402,9 @@ export default function Auth({ onAuth }) {
             />
           </CodeTextbox>
 
+          {changePassword && !isRegister && <CodeTextbox label="New password (first sign-in)" isAdmin={isAdmin}>
+            <input aria-label="New password" type="password" autoComplete="new-password" minLength={8} required value={newPassword} onChange={e=>setNewPassword(e.target.value)} className="w-full bg-transparent text-sm focus:outline-none" />
+          </CodeTextbox>}
           <AnimatePresence>
             {isRegister && (
               <motion.div

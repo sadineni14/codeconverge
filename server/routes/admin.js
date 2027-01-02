@@ -1,4 +1,4 @@
-﻿const express = require('express');
+const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
@@ -6,6 +6,7 @@ const User = require('../models/User');
 const Announcement = require('../models/Announcement');
 const Course = require('../models/Course');
 
+const { validYear, validDept, temporaryPassword, normalizeRosterRow, deptOf } = require('../utils/studentRoster');
 const router = express.Router();
 
 function requireAuth(req, res, next) {
@@ -25,8 +26,7 @@ async function requireAdmin(req, res, next) {
   try {
     const user = await User.findById(req.userId).select('email role').lean();
     if (!user) return res.status(401).json({ error: 'Unauthorized' });
-    const email = (user.email || '').toLowerCase();
-    if (user.role === 'admin' || email === 'vucsbsiot@gmail.com') {
+    if (user.role === 'admin') {
       req.adminUser = user;
       return next();
     }
@@ -38,14 +38,19 @@ async function requireAdmin(req, res, next) {
 }
 
 router.use(requireAuth, requireAdmin);
+function departmentFilter(dept) {
+  const legacy = { $or: [{dept: {$exists:false}}, {dept: null}, {dept: ''}] };
+  return { $or: [{dept}, {$and:[legacy, {batch: dept === 'IOT' ? /^iot$/i : {$not:/^iot$/i}}]}] };
+}
+
 
 router.get('/overview', async (req, res) => {
   try {
     const [totalStudents, csbsCount, iotCount, leetcodeLinked, totalNotices, totalCourses] =
       await Promise.all([
         User.countDocuments({ role: 'student' }),
-        User.countDocuments({ role: 'student', dept: 'CSBS' }),
-        User.countDocuments({ role: 'student', dept: 'IOT' }),
+        User.countDocuments({ role: 'student', ...departmentFilter('CSBS') }),
+        User.countDocuments({ role: 'student', ...departmentFilter('IOT') }),
         User.countDocuments({
           role: 'student',
           leetcodeUsername: { $exists: true, $ne: '' },
@@ -69,16 +74,20 @@ router.get('/students', async (req, res) => {
     const q = (req.query.q || '').trim();
 
     const filter = {};
-    if (['CSBS', 'IOT'].includes(dept)) filter.dept = dept;
+    const clauses = [];
+    if (validDept(dept)) clauses.push(departmentFilter(dept));
+    if (validYear(req.query.year)) filter.academicYear = Number(req.query.year);
+    if (req.query.year === 'unset') filter.academicYear = null;
     if (batch) filter.batch = batch;
     if (req.query.role && ['student', 'faculty', 'admin'].includes(req.query.role)) {
       filter.role = req.query.role;
     }
     if (q) {
       const rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-      filter.$or = [{ name: rx }, { email: rx }, { rollNumber: rx }, { leetcodeUsername: rx }];
+      clauses.push({ $or: [{ name: rx }, { email: rx }, { rollNumber: rx }, { leetcodeUsername: rx }] });
     }
 
+    if (clauses.length) filter.$and = clauses;
     const [items, total] = await Promise.all([
       User.find(filter)
         .select('-passwordHash')
@@ -88,11 +97,36 @@ router.get('/students', async (req, res) => {
         .lean(),
       User.countDocuments(filter),
     ]);
-    res.json({ items, total, page, limit, totalPages: Math.ceil(total / limit) || 1 });
+    res.json({ items: items.map(item => ({...item, dept: deptOf(item)})), total, page, limit, totalPages: Math.ceil(total / limit) || 1 });
   } catch (err) {
     console.error('Admin list students error:', err);
     res.status(500).json({ error: 'Failed to fetch students.' });
   }
+});
+
+router.post('/students/bulk', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const rows = req.body?.students;
+  if (!Array.isArray(rows) || !rows.length || rows.length > 50) return res.status(400).json({ error: 'Import 1–50 rows per request.' });
+  const normalized = rows.map(normalizeRosterRow);
+  const emails = new Set(), rolls = new Set(), results = [];
+  for (const [index, {student, errors}] of normalized.entries()) {
+    const { email, rollNumber } = student;
+    if (!errors.length && (emails.has(email) || rolls.has(rollNumber))) errors.push('Duplicate in this batch');
+    if (errors.length) { results.push({ index, status: 'skipped', reason: errors.join('; ') }); continue; }
+    emails.add(email); rolls.add(rollNumber);
+    try {
+      const existing = await User.findOne({ $or: [{email}, {rollNumber}] }).collation({locale:'en', strength:2}).select('_id').lean();
+      if (existing) { results.push({ index, status: 'skipped', reason: 'Email or roll number already exists; no changes made' }); continue; }
+      const password = temporaryPassword();
+      const passwordHash = await bcrypt.hash(password, 10);
+      await User.create({ ...student, passwordHash, mustChangePassword: true, role: 'student' });
+      results.push({ index, status: 'created', password });
+    } catch (err) {
+      results.push({ index, status: 'skipped', reason: err.code === 11000 ? 'Account already exists; no changes made' : 'Could not create row; check directory before retrying' });
+    }
+  }
+  res.json({ results });
 });
 
 router.post('/students', async (req, res) => {
@@ -106,10 +140,12 @@ router.post('/students', async (req, res) => {
       batch = '',
       leetcodeUsername = '',
       role = 'student',
+      academicYear,
     } = req.body || {};
     if (!name || !email || !password) {
       return res.status(400).json({ error: 'Name, email, and password are required.' });
     }
+    if (role === 'student' && !validYear(academicYear)) return res.status(400).json({ error: 'Select B.Tech year (1–4).' });
     const normalizedEmail = email.trim().toLowerCase();
     if (await User.findOne({ email: normalizedEmail })) {
       return res.status(409).json({ error: 'A user with this email already exists.' });
@@ -122,6 +158,7 @@ router.post('/students', async (req, res) => {
       rollNumber: rollNumber.trim(),
       dept: ['CSBS', 'IOT'].includes(String(dept).toUpperCase()) ? String(dept).toUpperCase() : 'CSBS',
       batch: batch.trim(),
+      academicYear: validYear(academicYear) ? Number(academicYear) : undefined,
       leetcodeUsername: leetcodeUsername.trim(),
       role: ['student', 'faculty', 'admin'].includes(role) ? role : 'student',
     });
@@ -138,10 +175,14 @@ router.patch('/students/:id', async (req, res) => {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
       return res.status(400).json({ error: 'Invalid user ID.' });
     }
-    const allowed = ['name', 'rollNumber', 'dept', 'batch', 'leetcodeUsername', 'role', 'points', 'streak'];
+    const allowed = ['name', 'rollNumber', 'dept', 'batch', 'leetcodeUsername', 'role'];
     const update = {};
     for (const key of allowed) {
       if (req.body[key] !== undefined) update[key] = req.body[key];
+    }
+    if (req.body.academicYear !== undefined) {
+      if (!validYear(req.body.academicYear)) return res.status(400).json({ error: 'Select B.Tech year (1–4).' });
+      update.academicYear = Number(req.body.academicYear);
     }
     if (update.dept) {
       const upper = String(update.dept).toUpperCase();
