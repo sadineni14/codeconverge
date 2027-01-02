@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import RouteEffects from './components/RouteEffects';
+import NotFound from './pages/NotFound';
 import Landing from './pages/Landing';
 import Auth from './pages/Auth';
 import Dashboard from './pages/Dashboard';
@@ -72,6 +74,12 @@ export default function App() {
     setUser(nextUser);
   };
 
+  const handleProfileUpdate = (nextUser) => {
+    if (!localStorage.getItem('token')) return;
+    localStorage.setItem('user', JSON.stringify(nextUser));
+    setUser(nextUser);
+  };
+
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
@@ -80,6 +88,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <RouteEffects/>
       <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
         <Navbar
           user={user}
@@ -91,7 +100,7 @@ export default function App() {
           onToggleTheme={toggleTheme}
           onToggleDark={toggleTheme}
         />
-        <main id="main-content" className="flex-1 min-w-0">
+        <main id="main-content" tabIndex={-1} className="flex-1 min-w-0">
           <Routes>
             <Route path="/" element={<Landing user={user} />} />
             {departmentPages.map(page => <Route key={page.path} path={page.path} element={<Department page={page} />} />)}
@@ -100,7 +109,7 @@ export default function App() {
               path="/dashboard"
               element={
                 <ProtectedRoute user={user}>
-                  {user?.role === 'admin' || user?.email === 'vucsbsiot@gmail.com' ? <Navigate to="/admin" replace /> : <Dashboard user={user} />}
+                  {user?.role === 'admin' || user?.email === 'vucsbsiot@gmail.com' ? <Navigate to="/admin" replace /> : <Dashboard user={user} onUserUpdate={handleProfileUpdate} />}
                 </ProtectedRoute>
               }
             />
@@ -153,7 +162,7 @@ export default function App() {
               }
             />
             <Route path="/roadmap" element={<ProtectedRoute user={user}><Roadmap user={user}/></ProtectedRoute>} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </main>
         <Footer />
