@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -199,21 +199,13 @@ export default function Auth({ onAuth }) {
   };
 
   return (
-    <div className="relative min-h-[calc(100vh-3.5rem)] bg-code-grid flex items-center justify-center px-4 py-14 overflow-hidden">
-      <motion.div
-        animate={{
-          backgroundColor: isAdmin ? 'rgba(251, 191, 36, 0.22)' : 'rgba(99, 102, 241, 0.22)',
-          x: isAdmin ? 40 : -40,
-        }}
-        transition={{ duration: 0.7, ease: 'easeInOut' }}
-        className="pointer-events-none absolute -top-28 left-1/2 -translate-x-1/2 w-[36rem] h-[20rem] rounded-full blur-3xl animate-aurora"
-      />
+    <div className="auth-page flex items-center justify-center px-4 py-12">
 
       <motion.div
         initial={{ opacity: 0, y: 24, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        className="relative w-full max-w-lg px-6 py-8 sm:px-10 sm:py-10 rounded-[2rem] border border-slate-200/70 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/75 backdrop-blur-2xl shadow-2xl space-y-7"
+        className="auth-card relative w-full max-w-lg px-5 py-8 sm:px-10 sm:py-10 space-y-7"
       >
         {/* Top Editorial Header + Animated Ring */}
         <div className="flex items-center justify-between gap-4">

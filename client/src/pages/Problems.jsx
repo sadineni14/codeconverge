@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -43,7 +43,7 @@ export default function Problems() {
 
   const [problems, setProblems] = useState([]);
   const [search, setSearch] = useState('');
-  const [topic, setTopic] = useState('All');
+  const [topic, setTopic] = useState(searchParams.get('topic') || 'All');
   const [sheetFilter, setSheetFilter] = useState(initialSheet);
   const [difficulty, setDifficulty] = useState('All');
   const [status, setStatus] = useState('All');
@@ -58,6 +58,7 @@ export default function Problems() {
 
   useEffect(() => {
     setSheetFilter(searchParams.get('sheet') || '');
+    setTopic(searchParams.get('topic') || 'All');
   }, [searchParams]);
 
   useEffect(() => {
@@ -210,10 +211,10 @@ export default function Problems() {
   };
 
   return (
-    <div className="relative min-h-[calc(100vh-3.5rem)] bg-code-grid overflow-hidden">
-      <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[50rem] h-[20rem] rounded-full bg-indigo-500/15 blur-3xl animate-aurora" />
+    <div className="workspace-page">
 
-      <div className="relative max-w-6xl mx-auto px-4 py-8 space-y-6">
+
+      <div className="workspace-content space-y-6">
         <PageHeader
           icon={Code2}
           badge="CodeConverge · Problem Bank"
@@ -249,7 +250,7 @@ export default function Problems() {
           animate={{ opacity: 1, y: 0 }}
           className="relative rounded-3xl border border-indigo-500/25 bg-gradient-to-br from-indigo-500/10 via-white/90 to-emerald-500/10 dark:from-indigo-500/15 dark:via-slate-900/90 dark:to-emerald-500/10 backdrop-blur-xl p-5 sm:p-6 space-y-4 shadow-lg"
         >
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center shrink-0">
                 <Zap className="w-5 h-5" />
@@ -337,7 +338,12 @@ export default function Problems() {
 
             <select
               value={topic}
-              onChange={(e) => setTopic(e.target.value)}
+              onChange={(e) => {
+                const next = new URLSearchParams(searchParams);
+                if (e.target.value === 'All') next.delete('topic');
+                else next.set('topic', e.target.value);
+                setSearchParams(next);
+              }}
               className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
             >
               {topics.map((t) => (

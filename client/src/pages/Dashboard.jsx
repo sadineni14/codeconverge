@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -254,11 +254,11 @@ export default function Dashboard({ user, setUser }) {
   ];
 
   return (
-    <div className="relative min-h-[calc(100vh-3.5rem)] bg-code-grid overflow-hidden">
+    <div className="workspace-page">
       {/* Subtle ambient glow */}
-      <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[48rem] h-[20rem] rounded-full bg-indigo-500/15 blur-3xl animate-aurora" />
 
-      <div className="relative max-w-6xl mx-auto px-4 py-8 space-y-6">
+
+      <div className="workspace-content space-y-6">
         <PageHeader
           icon={LayoutDashboard}
           badge="CodeConverge · Student Workspace"
@@ -277,7 +277,7 @@ export default function Dashboard({ user, setUser }) {
         />
 
         {/* Top 4 KPI Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-4">
           {cards.map((c, idx) => (
             <motion.div
               key={c.label}

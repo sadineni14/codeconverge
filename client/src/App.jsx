@@ -11,6 +11,9 @@ import Problems from './pages/Problems';
 import Leaderboard from './pages/Leaderboard';
 import Notices from './pages/Notices';
 import Courses from './pages/Courses';
+import Roadmap from './pages/Roadmap';
+import Department from './pages/Department';
+import { departmentPages } from './pages/departmentPages';
 
 function getStoredUser() {
   try {
@@ -88,9 +91,10 @@ export default function App() {
           onToggleTheme={toggleTheme}
           onToggleDark={toggleTheme}
         />
-        <main className="flex-1">
+        <main id="main-content" className="flex-1 min-w-0">
           <Routes>
             <Route path="/" element={<Landing user={user} />} />
+            {departmentPages.map(page => <Route key={page.path} path={page.path} element={<Department page={page} />} />)}
             <Route path="/auth" element={<Auth onAuth={handleAuth} />} />
             <Route
               path="/dashboard"
@@ -148,6 +152,7 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+            <Route path="/roadmap" element={<ProtectedRoute user={user}><Roadmap user={user}/></ProtectedRoute>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
