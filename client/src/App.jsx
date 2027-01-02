@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
-import CursorAura from './components/CursorAura';
 import Landing from './pages/Landing';
 import Auth from './pages/Auth';
 import Dashboard from './pages/Dashboard';
@@ -43,7 +42,7 @@ function ProtectedRoute({ user, children, allowedRoles }) {
 
 export default function App() {
   const [user, setUser] = useState(getStoredUser);
-  const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'dark');
+  const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'light');
 
   useEffect(() => {
     const root = document.documentElement;
@@ -79,7 +78,6 @@ export default function App() {
   return (
     <BrowserRouter>
       <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
-        <CursorAura />
         <Navbar
           user={user}
           onLogout={handleLogout}
@@ -92,7 +90,7 @@ export default function App() {
         />
         <main className="flex-1">
           <Routes>
-            <Route path="/" element={<Landing />} />
+            <Route path="/" element={<Landing user={user} />} />
             <Route path="/auth" element={<Auth onAuth={handleAuth} />} />
             <Route
               path="/dashboard"

@@ -137,3 +137,10 @@
 .auth-input {
   @apply w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 text-sm transition-all duration-200 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/25 focus:bg-white dark:focus:bg-slate-900;
 }
+
+/* Accessible, restrained department interface */
+body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+:focus-visible { outline: 2px solid #416b99; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

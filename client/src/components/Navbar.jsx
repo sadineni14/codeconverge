@@ -1,8 +1,11 @@
-﻿import { Link, useLocation } from 'react-router-dom';
-import { Code2, Sun, Moon, LogOut } from 'lucide-react';
+﻿import { useState, useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { Code2, Sun, Moon, LogOut, Menu, X } from 'lucide-react';
 
 export default function Navbar({ user, onLogout, dark, onToggleDark }) {
   const { pathname } = useLocation();
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [pathname]);
   const isAdmin = user?.role === 'admin' || user?.email === 'vucsbsiot@gmail.com';
   const homePath = isAdmin ? '/admin' : user ? '/dashboard' : '/';
 
@@ -15,13 +18,16 @@ export default function Navbar({ user, onLogout, dark, onToggleDark }) {
 
   return (
     <nav className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur">
-      <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
-        <Link to={homePath} className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
+      <div className="max-w-7xl mx-auto px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+        <Link to="/" className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
           <Code2 className="w-5 h-5 text-indigo-500" />
-          <span>CodeConverge</span>
+          <span>{pathname === '/' ? 'CSBS & IoT' : 'CodeConverge'}</span>
         </Link>
 
-        <div className="flex items-center gap-2">
+        <button type="button" className="lg:hidden p-2" aria-label="Toggle navigation" aria-expanded={open} onClick={() => setOpen(v => !v)}>{open ? <X/> : <Menu/>}</button>
+        <div className={`${open ? 'flex' : 'hidden'} w-full lg:w-auto lg:flex flex-col lg:flex-row lg:items-center gap-2`}>
+          <Link to="/" className={linkClass('/')}>Home</Link>
+          {!user && <Link to={homePath === '/' ? '/auth' : homePath} className={linkClass('/auth')}>Student portal</Link>}
           {user && isAdmin && (
             <>
               <Link to="/admin" className={linkClass('/admin')}>Admin</Link>
